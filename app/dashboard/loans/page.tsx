@@ -46,11 +46,13 @@ import {
   ArrowLeft,
   Loader2,
   Package,
+  FileSpreadsheet,
 } from "lucide-react";
 import { formatDistance, format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import Image from "next/image";
 import Link from "next/link";
+import * as XLSX from "xlsx";
 
 // Helper untuk ekstrak path file dari URL Supabase Storage
 const extractStoragePath = (url: string | null): string | null => {
@@ -238,6 +240,66 @@ export default function LoansPage() {
     });
   };
 
+  const handleExportExcel = () => {
+    if (filteredLoans.length === 0) {
+      toast({
+        title: "Tidak ada data",
+        description: "Tidak ada data peminjaman untuk diekspor",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const rows = filteredLoans.map((loan, i) => {
+      const { totalJenis, totalUnit, items } = getLoanSummary(loan);
+      return {
+        No: i + 1,
+        Kode: loan.kode_unik,
+        Nama: loan.nama,
+        Prodi: loan.prodi,
+        Jurusan: loan.jurusan ?? "-",
+        Semester: loan.semester,
+        Barang: items
+          .map((it) => `${it.nama_barang} x ${it.quantity}`)
+          .join(", "),
+        "Jenis Barang": totalJenis,
+        "Total Unit": totalUnit,
+        "Tanggal Pinjam": format(
+          new Date(loan.tanggal_pinjam),
+          "dd/MM/yyyy HH:mm",
+        ),
+        "Tanggal Kembali": loan.tanggal_kembali
+          ? format(new Date(loan.tanggal_kembali), "dd/MM/yyyy HH:mm")
+          : "-",
+        Durasi: getDuration(loan),
+        Status:
+          loan.status === "dipinjam" ? "Sedang Dipinjam" : "Sudah Dikembalikan",
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    worksheet["!cols"] = [
+      { wch: 5 },
+      { wch: 16 },
+      { wch: 24 },
+      { wch: 24 },
+      { wch: 20 },
+      { wch: 10 },
+      { wch: 40 },
+      { wch: 13 },
+      { wch: 11 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 20 },
+      { wch: 20 },
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Peminjaman");
+    const stamp = format(new Date(), "yyyyMMdd_HHmm");
+    XLSX.writeFile(workbook, `laporan_peminjaman_${stamp}.xlsx`);
+  };
+
   if (loading && loans.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[200px]">
@@ -287,6 +349,9 @@ export default function LoansPage() {
                 <SelectItem value="kembali">Sudah Dikembalikan</SelectItem>
               </SelectContent>
             </Select>
+            <Button variant="outline" onClick={handleExportExcel}>
+              <FileSpreadsheet className="mr-2 h-4 w-4" /> Export Excel
+            </Button>
           </div>
         </CardHeader>
         <CardContent>

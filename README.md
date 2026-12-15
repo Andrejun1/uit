@@ -1,6 +1,6 @@
 # 🚀 UNIMUS Inventrack (UIT)
 
-> Smart Laboratory Inventory 
+> Smart Laboratory Inventory
 
 ---
 
@@ -77,5 +77,3 @@ unimus-inventrack/
 ## 👨‍💻 Tim Pengembang
 
 UNIMUS Inventrack Project
-
-

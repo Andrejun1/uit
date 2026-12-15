@@ -14,6 +14,7 @@ import { formatDistance, format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import Image from "next/image";
 import Link from "next/link";
+import * as XLSX from "xlsx";
 import {
   Search,
   CheckCircle2,
@@ -27,6 +28,7 @@ import {
   Clock,
   Filter,
   Pencil,
+  FileSpreadsheet,
 } from "lucide-react";
 import LoanDetailModal from "@/components/admin/LoanDetailModal";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
@@ -394,6 +396,68 @@ export default function AdminLoansPage() {
     }
   };
 
+  const handleExportExcel = () => {
+    if (filtered.length === 0) {
+      toast({
+        title: "Tidak ada data",
+        description: "Tidak ada data peminjaman untuk diekspor",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const rows = filtered.map((loan, i) => {
+      const { totalUnit, items } = getLoanSummary(loan);
+      return {
+        No: i + 1,
+        Kode: loan.kode_unik,
+        Nama: loan.nama,
+        Prodi: loan.prodi,
+        Jurusan: loan.jurusan ?? "-",
+        Semester: loan.semester,
+        Barang: items
+          .map((it) => `${it.nama_barang} x ${it.quantity}`)
+          .join(", "),
+        "Total Unit": totalUnit,
+        "Tanggal Pinjam": format(
+          new Date(loan.tanggal_pinjam),
+          "dd/MM/yyyy HH:mm",
+        ),
+        Deadline: loan.deadline
+          ? format(new Date(loan.deadline), "dd/MM/yyyy HH:mm")
+          : "-",
+        "Tanggal Kembali": loan.tanggal_kembali
+          ? format(new Date(loan.tanggal_kembali), "dd/MM/yyyy HH:mm")
+          : "-",
+        Durasi: getDuration(loan),
+        Status:
+          loan.status === "dipinjam" ? "Sedang Dipinjam" : "Sudah Dikembalikan",
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    worksheet["!cols"] = [
+      { wch: 5 },
+      { wch: 16 },
+      { wch: 24 },
+      { wch: 24 },
+      { wch: 20 },
+      { wch: 10 },
+      { wch: 40 },
+      { wch: 11 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 20 },
+      { wch: 20 },
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Peminjaman");
+    const stamp = format(new Date(), "yyyyMMdd_HHmm");
+    XLSX.writeFile(workbook, `laporan_peminjaman_${stamp}.xlsx`);
+  };
+
   return (
     <>
       {showDetail && selectedLoan && (
@@ -519,6 +583,12 @@ export default function AdminLoansPage() {
               className="w-12 h-12 bg-white border-2 border-ink rounded-xl flex items-center justify-center text-ink shadow-brut-sm hover:bg-[#E0F2FE] transition-all"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              onClick={handleExportExcel}
+              className="px-4 py-3 bg-[#DCFCE7] border-2 border-ink rounded-xl text-sm font-bold text-[#15803D] shadow-brut-sm hover:bg-[#BBF7D0] transition-all flex items-center gap-2"
+            >
+              <FileSpreadsheet className="w-4 h-4" /> Export Excel
             </button>
           </div>
         </div>

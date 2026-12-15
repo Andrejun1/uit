@@ -5,7 +5,13 @@ import { getLoanByKode, Loan } from "@/lib/loans";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
 import Image from "next/image";
-import { Printer, Loader2, AlertCircle, Pin } from "lucide-react";
+import {
+  Printer,
+  Loader2,
+  AlertCircle,
+  Pin,
+  ArrowLeft,
+} from "lucide-react";
 import QRCode from "qrcode";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -85,8 +91,19 @@ export default function AdminPrintPage({
 
   return (
     <>
+      {/* Tombol Kembali - hidden when printing */}
+      <div className="no-print fixed top-4 left-4 z-[9999]">
+        <Link
+          href="/admin/loans"
+          className="w-full sm:w-auto flex items-center justify-center gap-2 brut-btn !px-6 !py-2.5"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Kembali
+        </Link>
+      </div>
+
       {/* Print controls - hidden when printing */}
-      <div className="no-print fixed top-4 right-4 z-50">
+      <div className="no-print fixed top-4 right-4 z-[9999]">
         <button
           onClick={() => window.print()}
           className="w-full sm:w-auto flex items-center justify-center gap-2 brut-btn brut-btn-blue shadow-brut !px-6 !py-2.5"
@@ -97,7 +114,7 @@ export default function AdminPrintPage({
       </div>
 
       {/* Print page */}
-      <div className="min-h-screen bg-[#F5F3EC] pt-28 sm:pt-20 pb-10 px-4 no-print-bg">
+      <div className="fixed inset-0 z-[9990] overflow-y-auto bg-[#F5F3EC] pt-28 sm:pt-20 pb-10 px-4 no-print-bg print:static print:overflow-visible print:h-auto print:inset-auto print:z-auto">
         <div
           id="print-area"
           className="max-w-2xl mx-auto bg-white border-2 border-ink shadow-brut-xl rounded-2xl overflow-hidden"

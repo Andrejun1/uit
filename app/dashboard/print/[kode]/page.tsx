@@ -53,7 +53,7 @@ export default function PrintPage({ params }: { params: { kode: string } }) {
   return (
     <>
       {/* Tombol Print - Hidden saat dicetak */}
-      <div className="print:hidden fixed top-4 right-4 z-50">
+      <div className="print:hidden fixed top-4 right-4 z-[110]">
         <Button onClick={handlePrint} className="bg-blue-600 hover:bg-blue-700">
           <Printer className="mr-2 h-4 w-4" />
           Cetak
@@ -61,7 +61,7 @@ export default function PrintPage({ params }: { params: { kode: string } }) {
       </div>
 
       {/* Container Utama - Optimasi A4 */}
-      <div className="min-h-screen bg-gray-100 p-4 print:p-0 print:bg-white">
+      <div className="fixed inset-0 z-[100] overflow-y-auto bg-gray-100 p-4 print:static print:overflow-visible print:p-0 print:bg-white">
         <div
           id="print-area"
           className="max-w-[190mm] mx-auto bg-white shadow-lg rounded-lg overflow-hidden border border-gray-200 print:shadow-none print:border-0 print:rounded-none print:max-w-none"
@@ -319,7 +319,19 @@ export default function PrintPage({ params }: { params: { kode: string } }) {
             display: none !important;
           }
 
+          body * {
+            visibility: hidden !important;
+          }
+
+          #print-area,
+          #print-area * {
+            visibility: visible !important;
+          }
+
           #print-area {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
             width: 100% !important;
             max-width: none !important;
             margin: 0 !important;
