@@ -51,6 +51,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import ItemsExcelActions from "@/components/admin/ItemsExcelActions";
 
 const CATEGORIES = [
   "Elektronik",
@@ -150,6 +151,7 @@ export default function ItemsCatalog() {
   const handleOpenEdit = (item: Item) => {
     setFormData({
       id: item.id,
+      kode_barang: item.kode_barang,
       nama_barang: item.nama_barang,
       deskripsi: item.deskripsi,
       kategori: item.kategori,
@@ -172,8 +174,11 @@ export default function ItemsCatalog() {
 
   const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    e.target.value = "";
+    if (file) await uploadFoto(file);
+  };
 
+  const uploadFoto = async (file: File) => {
     setUploadingFoto(true);
     try {
       if (formData.foto_url) {
@@ -194,7 +199,6 @@ export default function ItemsCatalog() {
       });
     } finally {
       setUploadingFoto(false);
-      e.target.value = "";
     }
   };
 
@@ -310,6 +314,12 @@ export default function ItemsCatalog() {
             </p>
           </div>
         </div>
+        <div className="flex flex-col sm:flex-row flex-wrap sm:justify-end gap-2 w-full sm:w-auto">
+        <ItemsExcelActions
+          items={items}
+          categories={CATEGORIES}
+          onImported={loadItems}
+        />
         <Dialog
           open={isAddDialogOpen}
           onOpenChange={(open) => {
@@ -338,6 +348,7 @@ export default function ItemsCatalog() {
               formData={formData}
               handleInputChange={handleInputChange}
               handleFotoChange={handleFotoChange}
+              onPasteFoto={uploadFoto}
               handleSubmit={handleSubmit}
               fotoPreview={fotoPreview}
               setFotoPreview={setFotoPreview}
@@ -348,6 +359,7 @@ export default function ItemsCatalog() {
             />
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* Search & Filter */}
@@ -476,45 +488,15 @@ export default function ItemsCatalog() {
 
                   <div className="flex gap-2 pt-4 mt-3 border-t-2 border-dashed border-ink/15">
                     {/* Edit Button */}
-                    <Dialog
-                      open={isEditDialogOpen}
-                      onOpenChange={(open) => {
-                        setIsEditDialogOpen(open);
-                        if (!open) resetForm();
-                      }}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenEdit(item)}
+                      className="flex-1 text-xs border-2 border-ink bg-white shadow-brut-sm hover:bg-[#E0F2FE] hover:-translate-y-0.5 transition-all"
                     >
-                      <DialogTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleOpenEdit(item)}
-                          className="flex-1 text-xs border-2 border-ink bg-white shadow-brut-sm hover:bg-[#E0F2FE] hover:-translate-y-0.5 transition-all"
-                        >
-                          <Edit2 className="h-3.5 w-3.5 mr-1" />
-                          Edit
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-2xl w-[95vw] sm:w-full max-h-[90vh] overflow-y-auto">
-                        <DialogHeader>
-                          <DialogTitle className="font-display text-xl text-ink">
-                            Edit Barang
-                          </DialogTitle>
-                        </DialogHeader>
-                        <ItemFormDialog
-                          formData={formData}
-                          handleInputChange={handleInputChange}
-                          handleFotoChange={handleFotoChange}
-                          handleSubmit={handleSubmit}
-                          fotoPreview={fotoPreview}
-                          setFotoPreview={setFotoPreview}
-                          uploadingFoto={uploadingFoto}
-                          loading={loading}
-                          isEdit={true}
-                          item={item}
-                          setFormData={setFormData}
-                        />
-                      </DialogContent>
-                    </Dialog>
+                      <Edit2 className="h-3.5 w-3.5 mr-1" />
+                      Edit
+                    </Button>
 
                     {/* Delete Button */}
                     <Button
@@ -533,6 +515,36 @@ export default function ItemsCatalog() {
           </div>
         </>
       )}
+
+      {/* Global edit dialog */}
+      <Dialog
+        open={isEditDialogOpen}
+        onOpenChange={(open) => {
+          setIsEditDialogOpen(open);
+          if (!open) resetForm();
+        }}
+      >
+        <DialogContent className="max-w-2xl w-[95vw] sm:w-full max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl text-ink">
+              Edit Barang
+            </DialogTitle>
+          </DialogHeader>
+          <ItemFormDialog
+            formData={formData}
+            handleInputChange={handleInputChange}
+            handleFotoChange={handleFotoChange}
+            onPasteFoto={uploadFoto}
+            handleSubmit={handleSubmit}
+            fotoPreview={fotoPreview}
+            setFotoPreview={setFotoPreview}
+            uploadingFoto={uploadingFoto}
+            loading={loading}
+            isEdit={true}
+            setFormData={setFormData}
+          />
+        </DialogContent>
+      </Dialog>
 
       {/* Global delete dialog */}
       <AlertDialog
@@ -571,6 +583,7 @@ function ItemFormDialog({
   formData,
   handleInputChange,
   handleFotoChange,
+  onPasteFoto,
   handleSubmit,
   fotoPreview,
   setFotoPreview,
@@ -579,6 +592,7 @@ function ItemFormDialog({
   isEdit,
   setFormData,
 }: {
+  onPasteFoto: (file: File) => Promise<void>;
   formData: Partial<ItemInsert> & { id?: string };
   handleInputChange: (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -593,6 +607,20 @@ function ItemFormDialog({
   item?: Item;
   setFormData: React.Dispatch<React.SetStateAction<Partial<ItemInsert>>>;
 }) {
+  // Tempel gambar dari clipboard (Ctrl+V) selama form terbuka
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const file = Array.from(e.clipboardData?.files ?? []).find((f) =>
+        f.type.startsWith("image/"),
+      );
+      if (!file || uploadingFoto) return;
+      e.preventDefault();
+      onPasteFoto(file);
+    };
+    document.addEventListener("paste", handlePaste);
+    return () => document.removeEventListener("paste", handlePaste);
+  });
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -748,7 +776,7 @@ function ItemFormDialog({
               </Button>
             </label>
             <p className="text-xs text-ink/40 mt-2">
-              Format: JPG, PNG, Max 5MB
+              Format: JPG, PNG, Max 5MB. Bisa juga tempel gambar (Ctrl+V).
             </p>
           </div>
         </div>
