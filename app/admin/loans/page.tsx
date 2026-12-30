@@ -62,7 +62,7 @@ const EMAIL_JENIS = [
   { key: "konfirmasi", label: "Konfirmasi" },
   { key: "h2", label: "H-2" },
   { key: "hari_h", label: "Hari H" },
-  { key: "pengembalian", label: "Kembali" },
+  { key: "pengembalian", label: "Pengembalian" },
 ];
 
 const EMAIL_STATUS_STYLE: Record<string, { label: string; cls: string }> = {
@@ -72,11 +72,19 @@ const EMAIL_STATUS_STYLE: Record<string, { label: string; cls: string }> = {
   menunggu: { label: "Menunggu", cls: "bg-[#F5F3EC] text-ink/60" },
 };
 
-function EmailStatusBadges({ logs }: { logs?: Record<string, string> }) {
+function EmailStatusBadges({
+  logs,
+  isDipinjam = false,
+}: {
+  logs?: Record<string, string>;
+  isDipinjam?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-1">
       {EMAIL_JENIS.map((j) => {
-        const st = logs?.[j.key];
+        // Email pengembalian belum relevan selama barang masih dipinjam
+        const hideReturn = j.key === "pengembalian" && isDipinjam;
+        const st = hideReturn ? undefined : logs?.[j.key];
         const style = st ? EMAIL_STATUS_STYLE[st] : undefined;
         return (
           <div key={j.key} className="flex items-center justify-between gap-2 text-[11px]">
@@ -782,7 +790,10 @@ export default function AdminLoansPage() {
                           </span>
                         </td>
                         <td>
-                          <EmailStatusBadges logs={emailStatus[loan.kode_unik]} />
+                          <EmailStatusBadges
+                            logs={emailStatus[loan.kode_unik]}
+                            isDipinjam={loan.status === "dipinjam"}
+                          />
                         </td>
                         <td>
                           <div className="flex items-center gap-1">
@@ -941,7 +952,10 @@ export default function AdminLoansPage() {
                     </div>
                     <div className="mb-3 rounded-lg border-2 border-ink bg-[#F5F3EC] p-2">
                       <p className="kicker text-ink/40 mb-1">Status Email</p>
-                      <EmailStatusBadges logs={emailStatus[loan.kode_unik]} />
+                      <EmailStatusBadges
+                        logs={emailStatus[loan.kode_unik]}
+                        isDipinjam={loan.status === "dipinjam"}
+                      />
                     </div>
                     <p className="flex items-center gap-1.5 text-ink/40 text-xs mb-3">
                       <Clock className="w-3.5 h-3.5" />
