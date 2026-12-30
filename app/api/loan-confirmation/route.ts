@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { buildQrHtmlBlock } from "@/lib/email-qr";
+import { logEmailResult } from "@/lib/email-log";
 
 export const dynamic = "force-dynamic";
 const resendFrom = process.env.RESEND_FROM_EMAIL ?? "reminder@resend.dev";
@@ -223,16 +224,41 @@ export async function POST(request: Request) {
     ? `Konfirmasi Pengembalian - ${payload.kode_unik}`
     : `Konfirmasi Peminjaman - ${payload.kode_unik}`;
 
+  const jenis = isReturn ? "pengembalian" : "konfirmasi";
+
   try {
-    await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from: resendFrom,
       to: payload.email,
       subject,
       html,
       text,
     });
+
+    if (error) {
+      console.error(
+        `[loan-confirmation] Resend menolak email untuk ${payload.kode_unik}:`,
+        error.message,
+      );
+      await logEmailResult({
+        kode_unik: payload.kode_unik,
+        jenis,
+        error_message: error.message,
+      });
+      return NextResponse.json(
+        { error: error.message ?? "Gagal mengirim email." },
+        { status: 500 },
+      );
+    }
+
+    await logEmailResult({
+      kode_unik: payload.kode_unik,
+      jenis,
+      resend_id: data?.id ?? null,
+    });
+
     console.log(
-      `[loan-confirmation] Email ${isReturn ? "return" : "confirmation"} terkirim ke ${payload.email} (${payload.kode_unik})`,
+      `[loan-confirmation] Email ${jenis} terkirim ke ${payload.email} (${payload.kode_unik})`,
     );
     return NextResponse.json({ ok: true });
   } catch (error: any) {
@@ -240,6 +266,11 @@ export async function POST(request: Request) {
       `[loan-confirmation] Gagal kirim email untuk ${payload.kode_unik}:`,
       error?.message,
     );
+    await logEmailResult({
+      kode_unik: payload.kode_unik,
+      jenis,
+      error_message: error?.message ?? "Error tidak diketahui",
+    });
     return NextResponse.json(
       { error: error?.message ?? "Gagal mengirim email." },
       { status: 500 },

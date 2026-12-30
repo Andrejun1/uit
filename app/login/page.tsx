@@ -181,7 +181,7 @@ export default function LoginPage() {
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
+                    placeholder={"\u2022".repeat(8)}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -221,7 +221,7 @@ export default function LoginPage() {
             </form>
 
             <p className="text-center text-ink/40 text-xs mt-6 font-medium">
-              UIT v2.0 — Universitas Muhammadiyah Semarang
+              {"UIT v2.0 \u2014 Universitas Muhammadiyah Semarang"}
             </p>
           </div>
         </div>

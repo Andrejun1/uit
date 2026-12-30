@@ -16,6 +16,29 @@ import { useRouter } from "next/navigation";
 const INACTIVITY_TIMEOUT = 60 * 60 * 1000; // 60 minutes
 const WARNING_TIME = 5 * 60 * 1000; // 5 minutes before logout
 
+// Key localStorage untuk menyimpan waktu aktivitas terakhir.
+// Dengan ini, timeout tetap berlaku walaupun tab/browser ditutup.
+const LAST_ACTIVITY_KEY = "unimus_last_activity";
+// Batas penulisan ke localStorage agar tidak ditulis setiap mousemove
+const WRITE_THROTTLE = 15 * 1000; // 15 seconds
+
+function readLastActivity(): number | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(LAST_ACTIVITY_KEY);
+  const value = raw ? Number(raw) : NaN;
+  return Number.isFinite(value) ? value : null;
+}
+
+function writeLastActivity(timestamp: number) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(LAST_ACTIVITY_KEY, String(timestamp));
+}
+
+function clearLastActivity() {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(LAST_ACTIVITY_KEY);
+}
+
 interface AuthContextType {
   user: User | null;
   loading: boolean;
@@ -34,16 +57,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const router = useRouter();
   const lastActivityRef = useRef<number>(Date.now());
+  const lastWriteRef = useRef<number>(0);
   const warningShownRef = useRef<boolean>(false);
   const checkIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Reset activity timestamp
+  // Reset activity timestamp (memori + localStorage)
   const resetActivity = useCallback(() => {
-    lastActivityRef.current = Date.now();
+    const now = Date.now();
+    lastActivityRef.current = now;
+    if (now - lastWriteRef.current > WRITE_THROTTLE) {
+      writeLastActivity(now);
+      lastWriteRef.current = now;
+    }
     warningShownRef.current = false;
     setShowWarning(false);
     setRemainingTime(INACTIVITY_TIMEOUT);
   }, []);
+
+  // Auto logout function
+  const handleAutoLogout = useCallback(async () => {
+    if (checkIntervalRef.current) {
+      clearInterval(checkIntervalRef.current);
+      checkIntervalRef.current = null;
+    }
+
+    clearLastActivity();
+    await supabase.auth.signOut();
+    setUser(null);
+    setShowWarning(false);
+    router.push("/login?timeout=true");
+  }, [router]);
 
   // Check for inactivity
   const checkInactivity = useCallback(() => {
@@ -69,20 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (remaining <= 0) {
       handleAutoLogout();
     }
-  }, [user]);
-
-  // Auto logout function
-  const handleAutoLogout = useCallback(async () => {
-    if (checkIntervalRef.current) {
-      clearInterval(checkIntervalRef.current);
-      checkIntervalRef.current = null;
-    }
-
-    await supabase.auth.signOut();
-    setUser(null);
-    setShowWarning(false);
-    router.push("/login?timeout=true");
-  }, [router]);
+  }, [user, handleAutoLogout]);
 
   // Setup activity listeners
   useEffect(() => {
@@ -122,12 +152,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user, resetActivity, checkInactivity]);
 
-  // Initial session check
+  // Initial session check + cek timeout dari localStorage
   useEffect(() => {
     const getSession = async () => {
       const {
         data: { session },
       } = await supabase.auth.getSession();
+
+      if (session) {
+        const lastActivity = readLastActivity();
+
+        // Sesi masih ada tapi sudah tidak aktif lebih dari batas: logout
+        if (
+          lastActivity !== null &&
+          Date.now() - lastActivity > INACTIVITY_TIMEOUT
+        ) {
+          clearLastActivity();
+          await supabase.auth.signOut();
+          setUser(null);
+          setLoading(false);
+          router.push("/login?timeout=true");
+          return;
+        }
+
+        // Sesi valid: membuka halaman dihitung sebagai aktivitas
+        const now = Date.now();
+        lastActivityRef.current = now;
+        lastWriteRef.current = now;
+        writeLastActivity(now);
+      }
+
       setUser(session?.user ?? null);
       setLoading(false);
     };
@@ -136,19 +190,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      // Login baru (tidak ada catatan aktivitas) dicatat sebagai aktivitas.
+      // Catatan lama yang masih ada tidak ditimpa di sini, agar
+      // sesi lama tidak bisa memperpanjang dirinya sendiri.
+      if (event === "SIGNED_IN" && session && readLastActivity() === null) {
+        const now = Date.now();
+        lastActivityRef.current = now;
+        lastWriteRef.current = now;
+        writeLastActivity(now);
+      }
+
+      if (event === "SIGNED_OUT") {
+        clearLastActivity();
+      }
+
       setUser(session?.user ?? null);
       setLoading(false);
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [router]);
 
   const signOut = async () => {
     if (checkIntervalRef.current) {
       clearInterval(checkIntervalRef.current);
       checkIntervalRef.current = null;
     }
+    clearLastActivity();
     await supabase.auth.signOut();
     setUser(null);
     setShowWarning(false);
