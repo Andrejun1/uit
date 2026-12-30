@@ -65,7 +65,7 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <p className="kicker text-ink/50 mb-2">Universitas Muhammadiyah Semarang</p>
+              <p className="text-xl font-display font-black text-ink/70 tracking-wide mb-2">Universitas Muhammadiyah Semarang</p>
               <h1 className="font-display font-bold text-4xl leading-none text-ink">
                 Unimus{" "}
                 <span className="bg-[#7DD3FC] border-2 border-ink rounded-lg px-2 shadow-brut-sm inline-block">

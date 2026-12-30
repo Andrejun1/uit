@@ -79,6 +79,93 @@ function EmailStatusBadges({
   logs?: Record<string, string>;
   isDipinjam?: boolean;
 }) {
+  // Urutan tahap email. Pengembalian dilewati selama barang masih dipinjam.
+  const order = ["konfirmasi", "h2", "hari_h", "pengembalian"];
+  const visible = order.filter(
+    (k) => !(k === "pengembalian" && isDipinjam),
+  );
+
+  // Tampilkan tahap paling jauh yang sudah punya log
+  let currentKey: string | null = null;
+  for (const k of visible) {
+    if (logs?.[k]) currentKey = k;
+  }
+
+  const label = currentKey
+    ? (EMAIL_JENIS.find((j) => j.key === currentKey)?.label ?? currentKey)
+    : "Belum ada";
+  const st = currentKey ? logs?.[currentKey] : undefined;
+
+  const PILL: Record<string, string> = {
+    terkirim: "bg-[#DCFCE7] text-[#15803D]",
+    gagal: "bg-[#FEE2E2] text-[#B91C1C]",
+    tertunda: "bg-[#FEF9C3] text-[#A16207]",
+    menunggu: "bg-white text-ink/60",
+  };
+  const cls = st
+    ? (PILL[st] ?? PILL.menunggu)
+    : "bg-white text-ink/30";
+
+  return (
+    <span
+      title={st ? `${label}: ${st}` : "Belum ada email"}
+      className={cn(
+        "inline-block min-w-[96px] text-center rounded-full border-2 border-ink px-3 py-1 text-xs font-bold whitespace-nowrap",
+        cls,
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
+function EmailStatusCircles({
+  logs,
+  isDipinjam = false,
+}: {
+  logs?: Record<string, string>;
+  isDipinjam?: boolean;
+}) {
+  const RING: Record<string, string> = {
+    terkirim: "border-[#22C55E] bg-[#DCFCE7] text-[#15803D]",
+    gagal: "border-[#EF4444] bg-[#FEE2E2] text-[#B91C1C]",
+    tertunda: "border-[#EAB308] bg-[#FEF9C3] text-[#A16207]",
+    menunggu: "border-ink/40 bg-white text-ink/60",
+  };
+
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      {EMAIL_JENIS.map((j) => {
+        // Email pengembalian belum relevan selama barang masih dipinjam
+        const hideReturn = j.key === "pengembalian" && isDipinjam;
+        const st = hideReturn ? undefined : logs?.[j.key];
+        const cls = st
+          ? (RING[st] ?? RING.menunggu)
+          : "border-dashed border-ink/20 bg-white text-ink/25";
+        return (
+          <div
+            key={j.key}
+            title={`${j.label}: ${st ?? "belum ada"}`}
+            className={cn(
+              "w-16 h-16 rounded-full border-[3px] flex items-center justify-center text-center text-[8px] font-bold leading-tight p-1",
+              cls,
+            )}
+          >
+            {j.label}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function LegacyEmailStatusBadges({
+  logs,
+  isDipinjam = false,
+}: {
+  logs?: Record<string, string>;
+  isDipinjam?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-1">
       {EMAIL_JENIS.map((j) => {
@@ -709,8 +796,8 @@ export default function AdminLoansPage() {
 
                     return (
                       <tr key={loan.id}>
-                        <td>
-                          <span className="font-mono text-[#1D4ED8] text-xs bg-[#DBEAFE] border-2 border-ink px-2 py-1 rounded-lg">
+                        <td className="whitespace-nowrap">
+                          <span className="inline-block font-mono text-[#1D4ED8] text-xs bg-[#DBEAFE] border-2 border-ink px-2 py-1 rounded-lg whitespace-nowrap">
                             {loan.kode_unik}
                           </span>
                         </td>

@@ -255,7 +255,7 @@ export default function PublicHomePage() {
         <div className="absolute top-16 left-1/4 w-10 h-10 bg-[#22C55E]/30 border-2 border-ink rounded-lg rotate-45 hidden lg:block" aria-hidden />
 
         <div className="max-w-7xl mx-auto text-center">
-          <span className="kicker mb-5">Universitas Muhammadiyah Semarang</span>
+          <span className="block text-lg sm:text-2xl font-display font-black text-ink tracking-wide mb-5">Universitas Muhammadiyah Semarang</span>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-black text-ink mb-4 leading-[1.05]">
             Sistem Peminjaman
             <br />

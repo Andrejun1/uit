@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { buildQrHtmlBlock } from "@/lib/email-qr";
+import { logEmailResult } from "@/lib/email-log";
 
 export const dynamic = "force-dynamic";
 const resendFrom = process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev";
@@ -396,12 +397,28 @@ export async function GET() {
         const html = await buildReminderH2Html(loan as ReminderLoan);
         const text = buildReminderH2Text(loan as ReminderLoan);
 
-        await resend.emails.send({
+        const { data: sendData, error: sendErr } = await resend.emails.send({
           from: resendFrom,
           to: loan.email,
           subject,
           html,
           text,
+        });
+
+        if (sendErr) {
+          await logEmailResult({
+            kode_unik: loan.kode_unik,
+            jenis: "h2",
+            error_message: sendErr.message ?? "Resend menolak email",
+          });
+          skippedH2.push({ id: loan.id, reason: sendErr.message ?? "Resend menolak email" });
+          continue;
+        }
+
+        await logEmailResult({
+          kode_unik: loan.kode_unik,
+          jenis: "h2",
+          resend_id: sendData?.id ?? null,
         });
 
         sentH2.push({
@@ -412,6 +429,11 @@ export async function GET() {
           sentAt: new Date().toISOString(),
         });
       } catch (sendError: any) {
+        await logEmailResult({
+          kode_unik: loan.kode_unik,
+          jenis: "h2",
+          error_message: sendError?.message ?? "Error tidak diketahui",
+        });
         skippedH2.push({
           id: loan.id,
           reason: sendError?.message ?? "Gagal mengirim email",
@@ -498,12 +520,28 @@ export async function GET() {
         const html = await buildReminderDeadlineHtml(loan as ReminderLoan);
         const text = buildReminderDeadlineText(loan as ReminderLoan);
 
-        await resend.emails.send({
+        const { data: sendData, error: sendErr } = await resend.emails.send({
           from: resendFrom,
           to: loan.email,
           subject,
           html,
           text,
+        });
+
+        if (sendErr) {
+          await logEmailResult({
+            kode_unik: loan.kode_unik,
+            jenis: "hari_h",
+            error_message: sendErr.message ?? "Resend menolak email",
+          });
+          skippedDeadline.push({ id: loan.id, reason: sendErr.message ?? "Resend menolak email" });
+          continue;
+        }
+
+        await logEmailResult({
+          kode_unik: loan.kode_unik,
+          jenis: "hari_h",
+          resend_id: sendData?.id ?? null,
         });
 
         sentDeadline.push({
@@ -514,6 +552,11 @@ export async function GET() {
           sentAt: new Date().toISOString(),
         });
       } catch (sendError: any) {
+        await logEmailResult({
+          kode_unik: loan.kode_unik,
+          jenis: "hari_h",
+          error_message: sendError?.message ?? "Error tidak diketahui",
+        });
         skippedDeadline.push({
           id: loan.id,
           reason: sendError?.message ?? "Gagal mengirim email",
