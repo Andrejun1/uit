@@ -56,6 +56,41 @@ const statusBadge: Record<LoanStatus, { cls: string; label: string }> = {
   selesai: { cls: "badge-purple", label: "Selesai" },
 };
 
+type EmailLogRow = { kode_unik: string; jenis: string; status: string; created_at: string };
+
+const EMAIL_JENIS = [
+  { key: "konfirmasi", label: "Konfirmasi" },
+  { key: "h2", label: "H-2" },
+  { key: "hari_h", label: "Hari H" },
+  { key: "pengembalian", label: "Kembali" },
+];
+
+const EMAIL_STATUS_STYLE: Record<string, { label: string; cls: string }> = {
+  terkirim: { label: "Terkirim", cls: "bg-[#DCFCE7] text-[#15803D]" },
+  tertunda: { label: "Tertunda", cls: "bg-[#FEF9C3] text-[#A16207]" },
+  gagal: { label: "Gagal", cls: "bg-[#FEE2E2] text-[#B91C1C]" },
+  menunggu: { label: "Menunggu", cls: "bg-[#F5F3EC] text-ink/60" },
+};
+
+function EmailStatusBadges({ logs }: { logs?: Record<string, string> }) {
+  return (
+    <div className="flex flex-col gap-1">
+      {EMAIL_JENIS.map((j) => {
+        const st = logs?.[j.key];
+        const style = st ? EMAIL_STATUS_STYLE[st] : undefined;
+        return (
+          <div key={j.key} className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-ink/50 font-medium">{j.label}</span>
+            <span className={cn("px-1.5 py-0.5 rounded-md border-2 border-ink font-bold", style?.cls ?? "text-ink/30")}>
+              {style?.label ?? "-"}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AdminLoansPage() {
   const { toast } = useToast();
   const [loans, setLoans] = useState<LoanWithItems[]>([]);
@@ -74,6 +109,7 @@ export default function AdminLoansPage() {
     null,
   );
   const [processing, setProcessing] = useState<string | null>(null);
+  const [emailStatus, setEmailStatus] = useState<Record<string, Record<string, string>>>({});
 
   // Edit deadline
   const [editDeadlineLoan, setEditDeadlineLoan] =
@@ -87,6 +123,7 @@ export default function AdminLoansPage() {
     loadLoans();
     const channel = supabase
       .channel("admin-loans")
+      .on("postgres_changes", { event: "*", schema: "public", table: "email_logs" }, () => loadEmailLogs())
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "loans" },
@@ -119,6 +156,7 @@ export default function AdminLoansPage() {
     try {
       const data = await getAllLoans();
       setLoans(data as LoanWithItems[]);
+      loadEmailLogs();
     } catch {
       toast({
         title: "Error",
@@ -128,6 +166,24 @@ export default function AdminLoansPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadEmailLogs = async () => {
+    const { data, error } = await supabase
+      .from("email_logs")
+      .select("kode_unik, jenis, status, created_at")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.warn("Gagal memuat email_logs:", error.message);
+      return;
+    }
+    const map: Record<string, Record<string, string>> = {};
+    for (const row of (data ?? []) as EmailLogRow[]) {
+      if (!map[row.kode_unik]) map[row.kode_unik] = {};
+      // Data diurutkan terbaru dulu, jadi yang pertama adalah status terbaru
+      if (!map[row.kode_unik][row.jenis]) map[row.kode_unik][row.jenis] = row.status;
+    }
+    setEmailStatus(map);
   };
 
   const updateLoanDeadlineInState = (loanId: string, deadlineISO: string) => {
@@ -628,6 +684,7 @@ export default function AdminLoansPage() {
                       "Deadline",
                       "Durasi",
                       "Status",
+                      "Email",
                       "Aksi",
                     ].map((h) => (
                       <th key={h}>{h}</th>
@@ -723,6 +780,9 @@ export default function AdminLoansPage() {
                           <span className={cn("brut-badge", st.cls)}>
                             {st.label}
                           </span>
+                        </td>
+                        <td>
+                          <EmailStatusBadges logs={emailStatus[loan.kode_unik]} />
                         </td>
                         <td>
                           <div className="flex items-center gap-1">
@@ -878,6 +938,10 @@ export default function AdminLoansPage() {
                           Total: {totalUnit} unit ({totalJenis} jenis)
                         </p>
                       </div>
+                    </div>
+                    <div className="mb-3 rounded-lg border-2 border-ink bg-[#F5F3EC] p-2">
+                      <p className="kicker text-ink/40 mb-1">Status Email</p>
+                      <EmailStatusBadges logs={emailStatus[loan.kode_unik]} />
                     </div>
                     <p className="flex items-center gap-1.5 text-ink/40 text-xs mb-3">
                       <Clock className="w-3.5 h-3.5" />
