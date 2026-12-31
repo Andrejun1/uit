@@ -71,7 +71,7 @@ export async function POST(request: Request) {
 
   // Dibaca di server saja. Route ini tidak pernah mengirim nilainya ke browser,
   // hanya link Gmail yang sudah jadi.
-  const devEmail = process.env.NEXT_PUBLIC_DEV_EMAIL;
+  const devEmail = process.env.DEV_EMAIL?.trim();
   if (!devEmail) {
     return NextResponse.json(
       { error: "Kontak developer belum diatur." },

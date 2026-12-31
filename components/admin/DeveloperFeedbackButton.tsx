@@ -12,41 +12,57 @@ import {
 import { MessageSquare } from "lucide-react";
 
 const MAX_CHARS = 500;
-const DEV_EMAIL = process.env.NEXT_PUBLIC_DEV_EMAIL ?? "";
-const DEV_WA = (process.env.NEXT_PUBLIC_DEV_WA ?? "").replace(/\D/g, "");
 
 export default function DeveloperFeedbackButton() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const adminEmail = user?.email ?? "-";
   const adminName =
     (user?.user_metadata?.name as string | undefined) || adminEmail;
 
   const trimmed = message.trim();
-  const fullText = [
-    `Laporan dari admin: ${adminName} (${adminEmail})`,
-    `Waktu: ${new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })} WIB`,
-    "",
-    trimmed,
-  ].join("\n");
-
-  const gmailUrl =
-    `https://mail.google.com/mail/?view=cm&fs=1` +
-    `&to=${encodeURIComponent(DEV_EMAIL)}` +
-    `&su=${encodeURIComponent(`Laporan Admin - ${adminName}`)}` +
-    `&body=${encodeURIComponent(fullText)}`;
-
-  const waUrl = `https://wa.me/${DEV_WA}?text=${encodeURIComponent(fullText)}`;
-
   const hasText = trimmed.length > 0;
-  const gmailReady = hasText && DEV_EMAIL !== "";
-  const waReady = hasText && DEV_WA !== "";
 
   const handleClose = () => {
     setOpen(false);
     setMessage("");
+    setError("");
+  };
+
+  // Link Gmail/WA dibuat di server, alamat developer tidak pernah sampai ke browser
+  const handleSend = async (channel: "gmail" | "wa") => {
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/developer-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: trimmed }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Gagal menyiapkan pesan");
+        return;
+      }
+      const url = channel === "gmail" ? data.gmailUrl : data.waUrl;
+      if (!url) {
+        setError(
+          channel === "gmail"
+            ? "Alamat Gmail developer belum diatur."
+            : "Nomor WA developer belum diatur.",
+        );
+        return;
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch {
+      setError("Gagal terhubung ke server");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -54,7 +70,7 @@ export default function DeveloperFeedbackButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="brut-btn !py-2 !px-3 !text-xs"
+        className="brut-btn !py-2 !px-3 !text-xs w-full justify-center"
       >
         <MessageSquare className="w-3.5 h-3.5" /> Hubungi Developer
       </button>
@@ -89,31 +105,25 @@ export default function DeveloperFeedbackButton() {
             </p>
           </div>
 
-          {(!DEV_EMAIL || !DEV_WA) && (
-            <p className="text-xs text-[#B91C1C] font-bold">
-              Kontak developer belum diatur di env (NEXT_PUBLIC_DEV_EMAIL / NEXT_PUBLIC_DEV_WA).
-            </p>
-          )}
+          {error && <p className="text-xs text-[#B91C1C] font-bold">{error}</p>}
 
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <a
-              href={gmailReady ? gmailUrl : undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-disabled={!gmailReady}
-              className={`brut-btn brut-btn-blue flex-1 justify-center !py-2 !text-sm ${gmailReady ? "" : "opacity-40 pointer-events-none"}`}
+            <button
+              type="button"
+              onClick={() => handleSend("gmail")}
+              disabled={!hasText || loading}
+              className="brut-btn brut-btn-blue flex-1 justify-center !py-2 !text-sm disabled:opacity-40"
             >
-              Kirim via Gmail
-            </a>
-            <a
-              href={waReady ? waUrl : undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-disabled={!waReady}
-              className={`brut-btn brut-btn-green flex-1 justify-center !py-2 !text-sm ${waReady ? "" : "opacity-40 pointer-events-none"}`}
+              {loading ? "Menyiapkan..." : "Kirim via Gmail"}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSend("wa")}
+              disabled={!hasText || loading}
+              className="brut-btn brut-btn-green flex-1 justify-center !py-2 !text-sm disabled:opacity-40"
             >
-              Kirim via WA
-            </a>
+              {loading ? "Menyiapkan..." : "Kirim via WA"}
+            </button>
           </div>
         </DialogContent>
       </Dialog>
