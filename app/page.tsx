@@ -255,12 +255,72 @@ export default function PublicHomePage() {
         <div className="absolute top-16 left-1/4 w-10 h-10 bg-[#22C55E]/30 border-2 border-ink rounded-lg rotate-45 hidden lg:block" aria-hidden />
 
         <div className="max-w-7xl mx-auto text-center">
-          <span className="block text-lg sm:text-2xl font-display font-black text-ink tracking-wide mb-5">Universitas Muhammadiyah Semarang</span>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-black text-ink mb-4 leading-[1.05]">
-            Sistem Peminjaman
-            <br />
-            <span className="inline-block bg-[#7DD3FC] border-2 border-ink rounded-xl px-3 py-1 shadow-brut rotate-[-1deg] mt-2">
-              Barang Laboratorium
+          <span className="relative inline-block font-[family-name:var(--font-caveat)] text-2xl sm:text-3xl font-bold text-ink tracking-wide mb-5">
+            Universitas{" "}
+            <span className="relative inline-block">
+              <span className="relative z-10">Muhammadiyah</span>
+              <svg
+                aria-hidden
+                viewBox="0 0 200 60"
+                preserveAspectRatio="none"
+                className="absolute -inset-x-3 -inset-y-2 w-[calc(100%+1.5rem)] h-[calc(100%+1rem)] pointer-events-none overflow-visible"
+              >
+                <defs>
+                  <filter id="coret-kasar" x="-10%" y="-20%" width="120%" height="140%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="7" />
+                    <feDisplacementMap in="SourceGraphic" scale="4" />
+                  </filter>
+                </defs>
+                <path
+                  d="M 24 36 C 14 14, 110 2, 176 12 C 204 18, 192 50, 122 56 C 56 62, 4 48, 12 28 C 18 16, 70 8, 158 6"
+                  fill="none"
+                  stroke="#16A34A"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                  filter="url(#coret-kasar)"
+                />
+              </svg>
+            </span>{" "}
+            Semarang
+          </span>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl text-ink mb-4 leading-[1.15] font-[family-name:var(--font-caveat)] font-bold">
+            Sistem{" "}
+            <span className="relative inline-block">
+              <span className="relative z-10">Peminjaman</span>
+              <svg
+                aria-hidden
+                viewBox="0 0 200 40"
+                preserveAspectRatio="none"
+                className="absolute inset-x-[-10px] top-[10%] h-[80%] w-[calc(100%+20px)] z-0 pointer-events-none overflow-visible"
+              >
+                <path
+                  d="M 6 10 Q 100 2, 194 8 Q 202 20, 190 31 Q 100 39, 8 33 Q -2 22, 6 10 Z"
+                  fill="#FACC15"
+                  fillOpacity="0.75"
+                  filter="url(#coret-kasar)"
+                />
+              </svg>
+            </span>{" "}
+            Barang{" "}
+            <span className="relative inline-block">
+              Laboratorium
+              <svg
+                aria-hidden
+                viewBox="0 0 200 12"
+                preserveAspectRatio="none"
+                className="absolute left-0 -bottom-2 h-3 w-full pointer-events-none overflow-visible"
+              >
+                <path
+                  d="M 2 7 Q 30 2, 60 7 T 120 6 T 198 5"
+                  fill="none"
+                  stroke="#38BDF8"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                  filter="url(#coret-kasar)"
+                />
+              </svg>
             </span>
           </h1>
 

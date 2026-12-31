@@ -29,8 +29,11 @@
  * @param size      - Ukuran gambar dalam pixel (default 160)
  * @returns HTTPS URL yang menghasilkan gambar PNG QR Code
  */
+import { buildDetailUrl } from "@/lib/loan-links";
+
 export function buildQrImageUrl(kodeUnik: string, size = 160): string {
-  const data = encodeURIComponent(kodeUnik.trim());
+  // Isi QR = link detail, sama dengan unduhan QR dari admin
+  const data = encodeURIComponent(buildDetailUrl(kodeUnik));
   // ecc=M  → Medium error correction (balance ukuran & robustness)
   // margin=1 → Quiet zone minimal agar QR tidak terlalu kecil
   return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${data}&ecc=M&margin=1`;

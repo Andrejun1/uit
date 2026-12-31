@@ -29,6 +29,7 @@ import {
   Filter,
   Pencil,
   FileSpreadsheet,
+  MessageCircle,
 } from "lucide-react";
 import LoanDetailModal from "@/components/admin/LoanDetailModal";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { buildWaLink, getWaStage, getWaStageLabel } from "@/lib/whatsapp-link";
 
 type LoanWithItems = Loan & {
   loan_items?: LoanItemWithItem[];
@@ -547,6 +549,24 @@ export default function AdminLoansPage() {
     }
   };
 
+  // Pesan WA dibuat saat tombol diklik, jadi mengikuti deadline pada saat itu
+  const handleWa = (loan: LoanWithItems) => {
+    const { items } = getLoanSummary(loan);
+    const link = buildWaLink(
+      loan,
+      items.map((it) => ({ nama_barang: it.nama_barang, quantity: it.quantity })),
+    );
+    if (!link) {
+      toast({
+        title: "Nomor tidak tersedia",
+        description: "Peminjam ini tidak punya nomor WhatsApp.",
+        variant: "destructive",
+      });
+      return;
+    }
+    window.open(link, "_blank", "noopener,noreferrer");
+  };
+
   const handleExportExcel = () => {
     if (filtered.length === 0) {
       toast({
@@ -906,6 +926,13 @@ export default function AdminLoansPage() {
                               </div>
                             </Link>
                             <button
+                              onClick={() => handleWa(loan)}
+                              className="w-8 h-8 rounded-lg border-2 border-ink bg-[#DCFCE7] shadow-brut-sm flex items-center justify-center text-[#15803D] hover:bg-[#BBF7D0] transition-colors"
+                              title={getWaStageLabel(getWaStage(loan))}
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                            </button>
+                            <button
                               onClick={() => handleOpenEditDeadline(loan)}
                               disabled={deadlineSavingForId === loan.id}
                               className={cn(
@@ -1066,6 +1093,13 @@ export default function AdminLoansPage() {
                           <Printer className="w-3.5 h-3.5" /> Print
                         </span>
                       </Link>
+                      <button
+                        onClick={() => handleWa(loan)}
+                        className="brut-btn brut-btn-green !py-1.5 !text-xs"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />{" "}
+                        {getWaStageLabel(getWaStage(loan))}
+                      </button>
                       <button
                         onClick={() => handleOpenEditDeadline(loan)}
                         disabled={loan.status === "kembali"}
