@@ -14,6 +14,7 @@ import {
   Home,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import DeveloperFeedbackButton from "@/components/admin/DeveloperFeedbackButton";
 
 const navItems = [
   { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -97,6 +98,9 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
               <Home className="w-4 h-4 flex-shrink-0" />
               Lihat Halaman Publik
             </Link>
+            <div className="pt-2 px-1">
+              <DeveloperFeedbackButton />
+            </div>
           </div>
         </nav>
 

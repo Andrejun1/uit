@@ -16,6 +16,13 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,6 +31,36 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState("");
+
+  // Cek email admin di server, lalu buka Gmail ke developer dengan teks terisi
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotError("");
+    setForgotLoading(true);
+    try {
+      const res = await fetch("/api/forgot-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: forgotEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setForgotError(data.error ?? "Gagal memproses permintaan");
+        return;
+      }
+      window.open(data.gmailUrl, "_blank", "noopener,noreferrer");
+      setForgotOpen(false);
+      setForgotEmail("");
+    } catch {
+      setForgotError("Gagal terhubung ke server");
+    } finally {
+      setForgotLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -203,6 +240,16 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              <div className="flex justify-end -mt-2">
+                <button
+                  type="button"
+                  onClick={() => setForgotOpen(true)}
+                  className="text-sm font-semibold text-ink/60 hover:text-ink underline underline-offset-4"
+                >
+                  Lupa kata sandi?
+                </button>
+              </div>
+
               <button
                 type="submit"
                 disabled={loading}
@@ -219,6 +266,42 @@ export default function LoginPage() {
                 )}
               </button>
             </form>
+
+            <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle className="font-display text-lg text-ink">
+                    Lupa Kata Sandi
+                  </DialogTitle>
+                  <DialogDescription>
+                    Masukkan email admin Anda. Jika terdaftar, Gmail akan
+                    terbuka untuk menghubungi developer.
+                  </DialogDescription>
+                </DialogHeader>
+
+                <form onSubmit={handleForgot} className="space-y-4">
+                  <input
+                    type="email"
+                    placeholder="admin@unimus.ac.id"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    required
+                    disabled={forgotLoading}
+                    className="brut-input w-full"
+                  />
+                  {forgotError && (
+                    <p className="text-xs text-[#B91C1C] font-bold">{forgotError}</p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={forgotLoading}
+                    className="w-full brut-btn brut-btn-primary !py-2.5 !text-sm"
+                  >
+                    {forgotLoading ? "Memeriksa..." : "Lanjut"}
+                  </button>
+                </form>
+              </DialogContent>
+            </Dialog>
 
             <p className="text-center text-ink/40 text-xs mt-6 font-medium">
               {"UIT v2.0 \u2014 Universitas Muhammadiyah Semarang"}
